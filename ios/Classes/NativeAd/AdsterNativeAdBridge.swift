@@ -7,7 +7,8 @@ class AdsterNativeAdBridge : NSObject{
     private var adLoadChannel: FlutterMethodChannel
     private var ads: [String:AdsterNativeAd] = [:]
     
-    init(messenger : FlutterBinaryMessenger) {
+    init(registrar: FlutterPluginRegistrar) {
+        let messenger = registrar.messenger()
         self.adLoadChannel = FlutterMethodChannel(name: "adster.channel:adster_native_ad", binaryMessenger: messenger)
         self.adClickChannel = FlutterMethodChannel(name: "adster.channel:adster_native_ad_click", binaryMessenger: messenger)
         super.init()
@@ -29,7 +30,6 @@ class AdsterNativeAdBridge : NSObject{
                                 nativeAd = AdsterNativeAd(widgetId: widgetId ?? "", placementId: placement ?? "", adClickChannel: self.adClickChannel, adLoadChannel: self.adLoadChannel, publisherProvidedId: publisherProvidedId, customTargetingParams: customTargetingParams)
                                 self.ads[widgetId ?? ""] = nativeAd
                             }
-                            nativeAd?.loadAd()
                             nativeAd?.onAdLoadComplete = { widgetId,nativeAdView in
                                 print("NativeAd load completed. Success: \(widgetId) \(nativeAdView)")
                                 let data = ["body":nativeAdView.body ,"callToAction":nativeAdView.callToAction,"headLine":nativeAdView.headline,"imageUrl":nativeAdView.icon,"logo":nativeAdView.icon,"overrideClickHandling":nativeAdView.overrideClickHandling,"overrideImpressionHandling":nativeAdView.overrideImpressionHandling]
@@ -46,6 +46,7 @@ class AdsterNativeAdBridge : NSObject{
                             nativeAd?.onAdLoadFailed = { error in
                                 result(FlutterError(code: "1", message: error, details: nil))
                             }
+                            nativeAd?.loadAd(from: registrar.viewController)
                             return
                         }else{
                             result(FlutterError(code: "MISSING_ARGS", message: "placementId not sent", details: nil))
@@ -86,15 +87,14 @@ class AdsterNativeAdBridge : NSObject{
                 nativeAd.onAdLoadFailed = { error in
                     result(FlutterError(code: "1", message: error, details: nil))
                 }
-                nativeAd.loadAd()
+                nativeAd.loadAd(from: registrar.viewController)
             }else if(call.method == "nativeMediaClick"){
                 let args = call.arguments as? [String: Any]
                 if(args != nil){
                     let widgetId = args?["widgetId"] as? String
                     let componentName = args?["componentName"] as? String
-                    if(widgetId != nil && componentName != nil){
-                        self.ads[widgetId ?? ""]?.click(compname: componentName ?? "")
-                        result("")
+                    if let widgetId, let componentName {
+                        result(self.ads[widgetId]?.click(component: componentName) ?? "Native ad is no longer loaded")
                     }else if(widgetId != nil){
                         result(FlutterError(code: "MISSING_ARGS", message: "componentName not sent", details: nil))
                     }else{

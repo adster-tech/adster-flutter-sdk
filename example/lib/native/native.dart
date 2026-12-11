@@ -1,5 +1,6 @@
 import 'package:adster_flutter_sdk/adster_flutter_sdk.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sdk_example/targeting_demo.dart';
 import 'package:get/get.dart';
@@ -21,10 +22,14 @@ class NativeWidget extends GetView<NativeController> {
               margin: EdgeInsets.symmetric(horizontal: 15),
               child: AdsterNativeAd(
                 adPlacementName: "adster_native_test",
+                showIOSNativeCallToAction: true,
                 // Optional GAM targeting passed with the ad request.
                 customTargetArgs: kDemoCustomTargetArgs,
                 publisherProvidedId: kDemoPublisherProvidedId,
                 onAdLoaded: (value, widget, clickHandler) {
+                  final nativeTaps =
+                      defaultTargetPlatform == TargetPlatform.iOS &&
+                      value.overrideClickHandling == false;
                   return SizedBox(
                     height: 200,
                     child: Row(
@@ -55,12 +60,14 @@ class NativeWidget extends GetView<NativeController> {
                                     SizedBox(width: 10),
                                     Flexible(
                                       child: InkWell(
-                                        onTap: () {
-                                          clickHandler.call(
-                                            AdsterNativeAdClickComponent
-                                                .headline,
-                                          );
-                                        },
+                                        onTap: nativeTaps
+                                            ? null
+                                            : () {
+                                                clickHandler.call(
+                                                  AdsterNativeAdClickComponent
+                                                      .headline,
+                                                );
+                                              },
                                         child: Text(
                                           value.headLine ?? "",
                                           maxLines: 2,
@@ -75,11 +82,13 @@ class NativeWidget extends GetView<NativeController> {
                                 SizedBox(height: 5),
                                 Expanded(
                                   child: InkWell(
-                                    onTap: () {
-                                      clickHandler.call(
-                                        AdsterNativeAdClickComponent.body,
-                                      );
-                                    },
+                                    onTap: nativeTaps
+                                        ? null
+                                        : () {
+                                            clickHandler.call(
+                                              AdsterNativeAdClickComponent.body,
+                                            );
+                                          },
                                     child: Text(
                                       value.body ?? "",
                                       overflow: TextOverflow.clip,
@@ -87,15 +96,17 @@ class NativeWidget extends GetView<NativeController> {
                                   ),
                                 ),
                                 SizedBox(height: 5),
-                                MaterialButton(
-                                  onPressed: () {
-                                    clickHandler.call(
-                                      AdsterNativeAdClickComponent.callToAction,
-                                    );
-                                  },
-                                  color: Colors.grey,
-                                  child: Text(value.callToAction ?? ""),
-                                ),
+                                if (!nativeTaps)
+                                  MaterialButton(
+                                    onPressed: () {
+                                      clickHandler.call(
+                                        AdsterNativeAdClickComponent
+                                            .callToAction,
+                                      );
+                                    },
+                                    color: Colors.grey,
+                                    child: Text(value.callToAction ?? ""),
+                                  ),
                               ],
                             ),
                           ),

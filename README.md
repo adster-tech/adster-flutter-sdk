@@ -2,8 +2,8 @@
 
 The `adster_flutter_sdk` gives your Flutter app complete monetization support through a single mediation layer. It supports Banner, Native, Custom Native, Interstitial, Rewarded, App Open, Unified, and Carousel ad formats on both Android and iOS, with revenue reporting, click/impression callbacks, and GAM predefined custom targeting.
 
-- **Android** native dependency: `com.adstertech:orchestrationsdk:2.8.2`
-- **iOS** native dependency: `Adster 1.7.1`
+- **Android** native dependency: `com.adstertech:orchestrationsdk:2.8.9`
+- **iOS** native dependency: `Adster 1.8.2`
 
 If you get stuck at any point, contact [support@adster.tech](mailto:support@adster.tech).
 
@@ -57,7 +57,7 @@ or add it to `pubspec.yaml` and run `flutter pub get`:
 
 ```yaml
 dependencies:
-  adster_flutter_sdk: ^1.2.9
+  adster_flutter_sdk: ^1.3.0
 ```
 
 Import it wherever you show ads:
@@ -238,18 +238,23 @@ AdsterBannerAd(
 
 ### Native ads
 
-Your `onAdLoaded` builder receives the ad data, the platform media view, and a click handler. Bind the click handler to the components the user can tap so clicks are tracked correctly.
+Your `onAdLoaded` builder receives the ad data, the platform media view, and a click handler. On iOS, a Google-managed ad reports `overrideClickHandling == false`. Set `showIOSNativeCallToAction: true` to display the creative’s CTA beneath the media inside the same platform view. Both the CTA and media accept direct taps and report them through `onAdClicked`. Keep the slot uncovered, render surrounding text as labels, and omit the separate Flutter CTA for these ads. The option defaults to false for media-only layouts. The same rule applies to native ads returned by unified placements.
 
-Give `mediaView` bounded width and height (for example, `Expanded` inside a bounded card or an `AspectRatio`). On iOS it fills that slot and retains native ad registration and attribution; render the headline, body and CTA in your Flutter builder. For expandable PIP layouts, keep the ad widget mounted and size the expanded card to the available safe area.
+Give `mediaView` bounded width and height (for example, `Expanded` inside a bounded card or an `AspectRatio`). On iOS it fills that slot and retains native ad registration and attribution. For expandable PIP layouts, keep the ad widget mounted and size the expanded card to the available safe area.
+
+The native and unified examples use `defaultTargetPlatform` from `package:flutter/foundation.dart`.
 
 ```dart
 AdsterNativeAd(
   adPlacementName: "adster_native_test",
+  showIOSNativeCallToAction: true,
   clickCallback: AdsterNativeAdCallback(
     onAdClicked: () => debugPrint("Native clicked"),
     onAdImpression: () => debugPrint("Native impression"),
   ),
   onAdLoaded: (value, mediaView, clickHandler) {
+    final nativeTaps = defaultTargetPlatform == TargetPlatform.iOS &&
+        value.overrideClickHandling == false;
     return SizedBox(
       height: 200,
       child: Row(
@@ -260,21 +265,22 @@ AdsterNativeAd(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
-                  onTap: () => clickHandler(AdsterNativeAdClickComponent.headline),
+                  onTap: nativeTaps ? null : () => clickHandler(AdsterNativeAdClickComponent.headline),
                   child: Text(
                     value.headLine ?? "",
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 InkWell(
-                  onTap: () => clickHandler(AdsterNativeAdClickComponent.body),
+                  onTap: nativeTaps ? null : () => clickHandler(AdsterNativeAdClickComponent.body),
                   child: Text(value.body ?? ""),
                 ),
-                MaterialButton(
-                  onPressed: () =>
-                      clickHandler(AdsterNativeAdClickComponent.callToAction),
-                  child: Text(value.callToAction ?? ""),
-                ),
+                if (!nativeTaps)
+                  MaterialButton(
+                    onPressed: () =>
+                        clickHandler(AdsterNativeAdClickComponent.callToAction),
+                    child: Text(value.callToAction ?? ""),
+                  ),
               ],
             ),
           ),
@@ -396,6 +402,7 @@ A unified placement can return a banner, a native, or a custom native ad. Provid
 ```dart
 AdsterUnifiedAd(
   adPlacementName: "adster_unified_test",
+  showIOSNativeCallToAction: true,
   bannerAdSize: AdsterAdSize.medium,
   unifiedAdClickCallback: AdsterBannerAdCallback(
     onAdClicked: () => debugPrint("Unified clicked"),
@@ -406,6 +413,8 @@ AdsterUnifiedAd(
   ),
   onBannerAdLoaded: (bannerView) => bannerView,
   onNativeAdLoaded: (value, mediaView, clickHandler) {
+    final nativeTaps = defaultTargetPlatform == TargetPlatform.iOS &&
+        value.overrideClickHandling == false;
     return SizedBox(
       height: 200,
       child: Row(
@@ -416,14 +425,15 @@ AdsterUnifiedAd(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
-                  onTap: () => clickHandler(AdsterNativeAdClickComponent.headline),
+                  onTap: nativeTaps ? null : () => clickHandler(AdsterNativeAdClickComponent.headline),
                   child: Text(value.headLine ?? ""),
                 ),
-                MaterialButton(
-                  onPressed: () =>
-                      clickHandler(AdsterNativeAdClickComponent.callToAction),
-                  child: Text(value.callToAction ?? ""),
-                ),
+                if (!nativeTaps)
+                  MaterialButton(
+                    onPressed: () =>
+                        clickHandler(AdsterNativeAdClickComponent.callToAction),
+                    child: Text(value.callToAction ?? ""),
+                  ),
               ],
             ),
           ),
@@ -578,7 +588,7 @@ Widget `onFailure` builders receive an `AdsterAdsException` with `code` and `mes
 - **Android `minSdkVersion` error** — raise `minSdkVersion` to 23.
 - **Missing dependency on Android** — confirm `mavenCentral()` is in your repositories.
 - **Custom targeting has no effect** — targeting only applies to GAM demand; other networks ignore it. Confirm the placement is served by GAM and the keys exist in your GAM setup.
-- **Native clicks not tracked** — make sure each tappable element calls `clickHandler` with the matching `AdsterNativeAdClickComponent`.
+- **Native clicks not tracked** — for Google-managed iOS ads, let touches reach the native media or the CTA displayed by `showIOSNativeCallToAction`. For Flutter-handled assets, pass the matching `AdsterNativeAdClickComponent` to `clickHandler`.
 
 For anything else, reach out to [support@adster.tech](mailto:support@adster.tech).
 

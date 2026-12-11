@@ -1,5 +1,5 @@
 import Flutter
-import SafariServices
+import UIKit
 import AdsFramework
 
 class AdsterUnifiedAd : NSObject{
@@ -14,11 +14,8 @@ class AdsterUnifiedAd : NSObject{
     private var nativeAdView: AdsFramework.MediationNativeAd?
     private var bannerAdView: MediationBannerAd?
     private var customNativeAdView: AdsFramework.MediationNativeCustomFormatAd?
-    let headline = UIView()
-    let body = UIView()
-    let cta = UIView()
-    let logo = UIView()
-    var mediaViewByAd: UIView?
+    weak var registeredView: MediationNativeAdView?
+    private weak var host: UIViewController?
     var onNativeAdLoadComplete: ((String,AdsFramework.MediationNativeAd) -> Void)?
     var onBannerAdLoadComplete: ((String, MediationBannerAd) -> Void)?
     var onCustomNativeAdLoadComplete: ((String, AdsFramework.MediationNativeCustomFormatAd) -> Void)?
@@ -34,11 +31,21 @@ class AdsterUnifiedAd : NSObject{
         super.init()
     }
     
-    func loadAd() -> Void {
+    func loadAd(from flutterController: UIViewController?) {
+        guard let controller = AdsterNativeClick.hostingController(flutterController) else {
+            onAdLoadFailed?("Flutter view controller is unavailable")
+            return
+        }
+        host = controller
         let loader = AdSterAdLoader()
         loader.delegate = self
         
-        loader.loadAd(adRequestConfiguration: AdRequestConfiguration(placement: placementId, viewController: UIApplication.shared.windows.first!.rootViewController!, publisherProvidedId: publisherProvidedId ?? nil, customTargetingValues: customTargetingParams ?? [:]))
+        loader.loadAd(adRequestConfiguration: AdRequestConfiguration(
+            placement: placementId,
+            viewController: AdsterNativeClick.visibleController(from: controller),
+            publisherProvidedId: publisherProvidedId,
+            customTargetingValues: customTargetingParams ?? [:]
+        ))
     }
     
     func nativeAd() -> AdsFramework.MediationNativeAd? {
@@ -53,28 +60,8 @@ class AdsterUnifiedAd : NSObject{
         customNativeAdView
     }
     
-    func setMediaViewByAd(mediaView: UIView) {
-        self.mediaViewByAd = mediaView
-    }
-    
-    func click(compname: String) {
-        guard let nativeAd = self.nativeAdView else { return }
-
-        guard let landingUrl = nativeAd.landingUrl,
-              let url = URL(string: landingUrl) else {
-            return
-        }
-
-        nativeAd.recordNativeClick()
-        
-        DispatchQueue.main.async {
-            if nativeAd.openUrlInApp {
-                let safariVC = SFSafariViewController(url: url)
-                UIApplication.shared.windows.first?.rootViewController?.present(safariVC, animated: true)
-            } else if UIApplication.shared.canOpenURL(url) {
-                UIApplication.shared.open(url, options: [:], completionHandler: nil)
-            }
-        }
+    func click(component: String) -> String {
+        AdsterNativeClick.handle(component: component, ad: nativeAdView, view: registeredView, host: host)
     }
 }
 
@@ -118,6 +105,7 @@ extension AdsterUnifiedAd: MediationAdDelegate {
     }
 
     func onNativeAdLoaded(nativeAd: any AdsFramework.MediationNativeAd) {
+        registeredView = nil
         self.nativeAdView = nativeAd
         self.nativeAdView?.eventCallbacks = adsterEventCallbacks(
             widgetId: widgetId,
@@ -149,17 +137,5 @@ extension AdsterUnifiedAd: MediationAdDelegate {
             channel: adClickChannel
         )
         self.onBannerAdLoadComplete?(widgetId,bannerAd)
-    }
-}
-
-extension AdsterUnifiedAd: MediationNativeAdEventDelegate {
-    func recordNativeClick() {
-        print("Ad clicked")
-        adClickChannel.invokeMethod(String("onAdClicked"), arguments: ["widgetId":widgetId])
-    }
-
-    func recordNativeImpression() {
-        print("Ad impression recorded")
-        adClickChannel.invokeMethod(String("onAdImpression"), arguments: ["widgetId":widgetId])
     }
 }

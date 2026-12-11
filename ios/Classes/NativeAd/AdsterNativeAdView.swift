@@ -1,58 +1,27 @@
 import Flutter
 import AdsFramework
 
-class AdsterNativeAdView: NSObject, FlutterPlatformView{
-    
-    private var _view: UIView
-    private let label = UILabel()
-    
-    private var widgetId: String?
-    private var controller: UIViewController
-    private var adBridge: AdsterNativeAdBridge
-    
-    init(frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?, adBridge: AdsterNativeAdBridge) {
-        let view = UIView(frame: frame)
-        view.backgroundColor = .lightGray // placeholder
-        self._view = view
-        self.adBridge = adBridge
-        label.text = "Natively not loaded"
-        label.textAlignment = .center
-        label.frame = _view.bounds
-        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        self.controller = UIApplication.shared.windows.first!.rootViewController!
-        super.init()
-        if let argsMap = args as? [String: Any] {
-            self.widgetId = argsMap["widgetId"] as? String
-            if self.widgetId != nil {
-                if let nativeAd =  adBridge.getNativeAd(widgetId: widgetId!){
-                    print("LandingURL: \(nativeAd.mediaView()?.landingUrl ?? "nil")")
-                    nativeAd.mediaView()?.eventDelegate = self
-                    if let mediationNativeAd = nativeAd.mediaView() {
-                        self._view = createNativeAdView(nativeAd: mediationNativeAd)
-                        nativeAd.setMediaViewByAd(mediaView: self._view)
-                    }
-                }
-            }
-        }
-    }
+class AdsterNativeAdView: NSObject, FlutterPlatformView {
+    private let platformView: UIView
 
-    private func createNativeAdView(nativeAd: AdsFramework.MediationNativeAd) -> UIView {
-        return AdsterNativeMediaView.make(nativeAd: nativeAd, frame: _view.frame)
+    init(frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?, adBridge: AdsterNativeAdBridge) {
+        if let args = args as? [String: Any], let widgetId = args["widgetId"] as? String,
+           let owner = adBridge.getNativeAd(widgetId: widgetId), let ad = owner.mediaView() {
+            let view = AdsterNativeMediaView.make(
+                nativeAd: ad, frame: frame,
+                showNativeCallToAction: args["showNativeCallToAction"] as? Bool ?? false
+            )
+            owner.registeredView = view
+            platformView = view
+        } else {
+            let placeholder = UIView(frame: frame)
+            placeholder.backgroundColor = .lightGray
+            platformView = placeholder
+        }
+        super.init()
     }
 
     func view() -> UIView {
-        return _view
-    }
-}
-
-extension AdsterNativeAdView: MediationNativeAdEventDelegate {
-    func recordNativeClick() {
-        print("Ad clicked")
-        adBridge.adClickChannel.invokeMethod(String("onAdClicked"), arguments: ["widgetId":widgetId])
-    }
-
-    func recordNativeImpression() {
-        print("Ad impression recorded")
-        adBridge.adClickChannel.invokeMethod(String("onAdImpression"), arguments: ["widgetId":widgetId])
+        platformView
     }
 }

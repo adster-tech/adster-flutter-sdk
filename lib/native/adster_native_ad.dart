@@ -18,6 +18,9 @@ class AdsterNativeAd extends StatefulWidget {
   final Widget? loadingWidget;
   final AdsterNativeAdCallback? clickCallback;
 
+  /// Shows the network-provided CTA inside the iOS media slot for Google-managed native ads.
+  final bool showIOSNativeCallToAction;
+
   /// Predefined custom targeting values passed with the ad request (GAM only).
   /// Each value must be a `String` or a `List<String>`.
   final Map<String, dynamic>? customTargetArgs;
@@ -34,6 +37,7 @@ class AdsterNativeAd extends StatefulWidget {
     this.clickCallback,
     this.customTargetArgs,
     this.publisherProvidedId,
+    this.showIOSNativeCallToAction = false,
   });
 
   @override
@@ -177,7 +181,11 @@ class _AdsterNativeAdState extends State<AdsterNativeAd> {
       case TargetPlatform.iOS:
         return UiKitView(
           viewType: 'adster_native',
-          creationParams: {"widgetId": widgetId},
+          key: ValueKey(widget.showIOSNativeCallToAction),
+          creationParams: {
+            "widgetId": widgetId,
+            "showNativeCallToAction": widget.showIOSNativeCallToAction,
+          },
           creationParamsCodec: StandardMessageCodec(),
           onPlatformViewCreated: (id) {
             log("onPlatformViewCreated: adster_native");

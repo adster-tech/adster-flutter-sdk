@@ -1,5 +1,6 @@
 import 'package:adster_flutter_sdk/adster_flutter_sdk.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sdk_example/targeting_demo.dart';
 import 'package:flutter_sdk_example/unified/unified_controller.dart';
@@ -15,6 +16,7 @@ class UnifiedWidget extends GetView<UnifiedController> {
       body: Center(
         child: AdsterUnifiedAd(
           adPlacementName: "adster_unified_test",
+          showIOSNativeCallToAction: true,
           bannerAdSize: AdsterAdSize.medium,
           // Optional GAM targeting passed with the ad request.
           customTargetArgs: kDemoCustomTargetArgs,
@@ -26,6 +28,9 @@ class UnifiedWidget extends GetView<UnifiedController> {
             return bannerView;
           },
           onNativeAdLoaded: (value, nativeMediaView, clickHandler) {
+            final nativeTaps =
+                defaultTargetPlatform == TargetPlatform.iOS &&
+                value.overrideClickHandling == false;
             return SizedBox(
               height: 200,
               child: Row(
@@ -55,11 +60,14 @@ class UnifiedWidget extends GetView<UnifiedController> {
                               SizedBox(width: 10),
                               Flexible(
                                 child: InkWell(
-                                  onTap: () {
-                                    clickHandler.call(
-                                      AdsterNativeAdClickComponent.headline,
-                                    );
-                                  },
+                                  onTap: nativeTaps
+                                      ? null
+                                      : () {
+                                          clickHandler.call(
+                                            AdsterNativeAdClickComponent
+                                                .headline,
+                                          );
+                                        },
                                   child: Text(
                                     value.headLine ?? "",
                                     maxLines: 2,
@@ -74,11 +82,13 @@ class UnifiedWidget extends GetView<UnifiedController> {
                           SizedBox(height: 5),
                           Expanded(
                             child: InkWell(
-                              onTap: () {
-                                clickHandler.call(
-                                  AdsterNativeAdClickComponent.body,
-                                );
-                              },
+                              onTap: nativeTaps
+                                  ? null
+                                  : () {
+                                      clickHandler.call(
+                                        AdsterNativeAdClickComponent.body,
+                                      );
+                                    },
                               child: Text(
                                 value.body ?? "",
                                 overflow: TextOverflow.clip,
@@ -86,15 +96,16 @@ class UnifiedWidget extends GetView<UnifiedController> {
                             ),
                           ),
                           SizedBox(height: 5),
-                          MaterialButton(
-                            onPressed: () {
-                              clickHandler.call(
-                                AdsterNativeAdClickComponent.callToAction,
-                              );
-                            },
-                            color: Colors.grey,
-                            child: Text(value.callToAction ?? ""),
-                          ),
+                          if (!nativeTaps)
+                            MaterialButton(
+                              onPressed: () {
+                                clickHandler.call(
+                                  AdsterNativeAdClickComponent.callToAction,
+                                );
+                              },
+                              color: Colors.grey,
+                              child: Text(value.callToAction ?? ""),
+                            ),
                         ],
                       ),
                     ),

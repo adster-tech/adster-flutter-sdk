@@ -25,12 +25,12 @@ public class AdsterSDKPlugin: NSObject, FlutterPlugin {
         let bannerAdViewFactory = AdsterBannerAdViewFactory(messenger: registrar.messenger(), adBridge: bannerAdBridge)
         registrar.register(bannerAdViewFactory, withId: "adster_banner")
 
-        let nativeAdBridge = AdsterNativeAdBridge(messenger: registrar.messenger())
+        let nativeAdBridge = AdsterNativeAdBridge(registrar: registrar)
 
         let nativeAdViewFactory = AdsterNativeAdViewFactory(messenger: registrar.messenger(),adBridge: nativeAdBridge)
         registrar.register(nativeAdViewFactory, withId: "adster_native")
 
-        let unifiedAdBridge = AdsterUnifiedAdBridge(messenger: registrar.messenger())
+        let unifiedAdBridge = AdsterUnifiedAdBridge(registrar: registrar)
 
         let unifiedBannerAdFactory = AdsterUnifiedBannerAdViewFactory(messenger: registrar.messenger(), adBridge: unifiedAdBridge)
         registrar.register(unifiedBannerAdFactory, withId: "adster_unified_banner")

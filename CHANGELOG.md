@@ -1,3 +1,10 @@
+## 1.3.0
+- Added `showIOSNativeCallToAction` to native and unified placements so Google-managed ads can display a directly tappable, registered CTA in the iOS media slot.
+- Updated the Android orchestration SDK to 2.8.9 and the iOS Adster pod to 1.8.2.
+- Android apps that use the Google mediation adapters for Meta, InMobi, or Vungle must now declare those adapters themselves.
+- Fixed iOS native and unified-native component clicks to use the ad's window for in-app links and forward URL-less clicks to supported native asset or media actions.
+- Kept Google native media and its ad attribution badge inside the registered ad view for direct taps and removed duplicate iOS native click and impression callbacks.
+
 ## 1.2.9
 - Fixed Android banner view ownership by widget ID so simultaneous banners and repeated placements do not share or reparent the same native view.
 - Used Android hybrid composition to keep banner ads visible inside dialogs.

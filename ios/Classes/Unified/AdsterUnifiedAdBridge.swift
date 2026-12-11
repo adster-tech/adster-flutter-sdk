@@ -7,7 +7,8 @@ class AdsterUnifiedAdBridge : NSObject{
     private var adLoadChannel: FlutterMethodChannel
     private var ads: [String:AdsterUnifiedAd] = [:]
     
-    init(messenger : FlutterBinaryMessenger) {
+    init(registrar: FlutterPluginRegistrar) {
+        let messenger = registrar.messenger()
         self.adLoadChannel = FlutterMethodChannel(name: "adster.channel:adster_unified", binaryMessenger: messenger)
         self.adClickChannel = FlutterMethodChannel(name: "adster.channel:adster_unified_ad_click", binaryMessenger: messenger)
         super.init()
@@ -63,7 +64,7 @@ class AdsterUnifiedAdBridge : NSObject{
                                     result(FlutterError(code: "1", message: "Failed to convert dictionary to JSON", details: nil))
                                 }
                             }
-                            unifiedAd?.loadAd()
+                            unifiedAd?.loadAd(from: registrar.viewController)
                             return
                         }else{
                             result(FlutterError(code: "MISSING_ARGS", message: "placementId not sent", details: nil))
@@ -79,9 +80,8 @@ class AdsterUnifiedAdBridge : NSObject{
                 if(args != nil){
                     let widgetId = args?["widgetId"] as? String
                     let componentName = args?["componentName"] as? String
-                    if(widgetId != nil && componentName != nil){
-                        self.ads[widgetId ?? ""]?.click(compname: componentName ?? "")
-                        result("")
+                    if let widgetId, let componentName {
+                        result(self.ads[widgetId]?.click(component: componentName) ?? "Native ad is no longer loaded")
                     }else if(widgetId != nil){
                         result(FlutterError(code: "MISSING_ARGS", message: "componentName not sent", details: nil))
                     }else{
