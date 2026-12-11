@@ -1,3 +1,4 @@
+import Flutter
 import UIKit
 import AdsFramework
 import GoogleMobileAds
@@ -5,7 +6,7 @@ import GoogleMobileAds
 /// Content stays within the slot sized by Flutter, including during PIP resizes.
 enum AdsterNativeMediaView {
     static func make(nativeAd: AdsFramework.MediationNativeAd, frame: CGRect,
-                     showNativeCallToAction: Bool = false) -> MediationNativeAdView {
+                     flutterLayout: Bool = false) -> MediationNativeAdView {
         let adView = MediationNativeAdView()
         adView.frame = frame
         adView.clipsToBounds = true
@@ -15,36 +16,19 @@ enum AdsterNativeMediaView {
         let mediaContainer = UIView()
         mediaContainer.clipsToBounds = true
         adView.mediaView = mediaContainer
-        var mediaBottom = content.bottomAnchor
-        if showNativeCallToAction, !nativeAd.overrideClickHandling,
-           nativeAd.sdk == .gam || nativeAd.sdk == .admob,
-           let title = nativeAd.callToAction, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let cta = UILabel()
-            cta.text = title
-            cta.textAlignment = .center
-            cta.font = .preferredFont(forTextStyle: .headline)
-            cta.adjustsFontForContentSizeCategory = true
-            cta.backgroundColor = .systemBlue
-            cta.textColor = .white
-            cta.isAccessibilityElement = true
-            cta.accessibilityTraits = .button
-            // Google handles the touch in its registered parent.
+        if flutterLayout {
+            let cta = UIView()
             cta.isUserInteractionEnabled = false
-            cta.translatesAutoresizingMaskIntoConstraints = false
+            cta.isAccessibilityElement = true
+            cta.accessibilityLabel = nativeAd.callToAction
+            cta.accessibilityTraits = .button
+            cta.isHidden = true
             content.addSubview(cta)
-            let preferredHeight = cta.heightAnchor.constraint(equalToConstant: 44)
-            preferredHeight.priority = .defaultHigh
-            NSLayoutConstraint.activate([
-                cta.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-                cta.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-                cta.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-                cta.heightAnchor.constraint(lessThanOrEqualTo: content.heightAnchor, multiplier: 0.4),
-                preferredHeight
-            ])
             adView.ctaView = cta
-            mediaBottom = cta.topAnchor
+            content.addSubview(mediaContainer)
+        } else {
+            pin(mediaContainer, to: content)
         }
-        pin(mediaContainer, to: content, bottom: mediaBottom)
 
         // The adapter registers the actual CTA outlet when it binds the Google ad.
         adView.setNativeAd(nativeAd: nativeAd)
@@ -67,11 +51,10 @@ enum AdsterNativeMediaView {
         badge.backgroundColor = UIColor.black.withAlphaComponent(0.7)
         badge.textAlignment = .center
         badge.translatesAutoresizingMaskIntoConstraints = false
-        let attributionHost = mediaContainer
-        attributionHost.addSubview(badge)
+        mediaContainer.addSubview(badge)
         NSLayoutConstraint.activate([
-            badge.leadingAnchor.constraint(equalTo: attributionHost.leadingAnchor, constant: 4),
-            badge.topAnchor.constraint(equalTo: attributionHost.topAnchor, constant: 4),
+            badge.leadingAnchor.constraint(equalTo: mediaContainer.leadingAnchor, constant: 4),
+            badge.topAnchor.constraint(equalTo: mediaContainer.topAnchor, constant: 4),
             badge.widthAnchor.constraint(equalToConstant: 28),
             badge.heightAnchor.constraint(equalToConstant: 18)
         ])
@@ -90,16 +73,55 @@ enum AdsterNativeMediaView {
         }
     }
 
-    private static func pin(_ child: UIView, to parent: UIView, bottom: NSLayoutYAxisAnchor? = nil) {
+    private static func pin(_ child: UIView, to parent: UIView) {
         child.translatesAutoresizingMaskIntoConstraints = false
         parent.addSubview(child)
         NSLayoutConstraint.activate([
             child.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
             child.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
             child.topAnchor.constraint(equalTo: parent.topAnchor),
-            child.bottomAnchor.constraint(equalTo: bottom ?? parent.bottomAnchor)
+            child.bottomAnchor.constraint(equalTo: parent.bottomAnchor)
         ])
     }
 }
 
 private final class NativeSlotContent: UIView {}
+
+/// The channel belongs to one platform-view instance, including across remounts.
+final class AdsterNativeCardLayout: UIView {
+    private let channel: FlutterMethodChannel
+
+    init(messenger: FlutterBinaryMessenger, id: Int64, view: MediationNativeAdView) {
+        channel = FlutterMethodChannel(name: "adster.channel:native_layout/\(id)", binaryMessenger: messenger)
+        super.init(frame: view.frame)
+        clipsToBounds = true
+        view.isHidden = true
+        addSubview(view)
+        channel.setMethodCallHandler { [weak view] call, result in
+            guard call.method == "layout" else { result(FlutterMethodNotImplemented); return }
+            if let view, let values = call.arguments as? [NSNumber] {
+                Self.apply(values.map { CGFloat($0.doubleValue) }, to: view)
+            }
+            result(nil)
+        }
+    }
+
+    static func apply(_ values: [CGFloat], to view: MediationNativeAdView) {
+        guard values.count == 8, values.allSatisfy({ $0.isFinite }) else { return }
+        let media = CGRect(x: values[0], y: values[1], width: values[2], height: values[3])
+        let cta = CGRect(x: values[4], y: values[5], width: values[6], height: values[7])
+        // Flutter can give the builder the entire screen for a floating PIP.
+        // Register only the rectangle occupied by this ad's visible assets.
+        let bounds = media.isEmpty ? cta : (cta.isEmpty ? media : media.union(cta))
+        view.frame = bounds
+        view.isHidden = bounds.isEmpty
+        view.mediaView.frame = media.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
+        view.mediaView.isHidden = media.isEmpty
+        view.ctaView.frame = cta.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
+        view.ctaView.isHidden = cta.isEmpty
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    deinit { channel.setMethodCallHandler(nil) }
+}

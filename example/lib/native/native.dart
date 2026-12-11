@@ -22,7 +22,6 @@ class NativeWidget extends GetView<NativeController> {
               margin: EdgeInsets.symmetric(horizontal: 15),
               child: AdsterNativeAd(
                 adPlacementName: "adster_native_test",
-                showIOSNativeCallToAction: true,
                 // Optional GAM targeting passed with the ad request.
                 customTargetArgs: kDemoCustomTargetArgs,
                 publisherProvidedId: kDemoPublisherProvidedId,
@@ -96,8 +95,8 @@ class NativeWidget extends GetView<NativeController> {
                                   ),
                                 ),
                                 SizedBox(height: 5),
-                                if (!nativeTaps)
-                                  MaterialButton(
+                                AdsterNativeCallToAction(
+                                  child: MaterialButton(
                                     onPressed: () {
                                       clickHandler.call(
                                         AdsterNativeAdClickComponent
@@ -107,6 +106,7 @@ class NativeWidget extends GetView<NativeController> {
                                     color: Colors.grey,
                                     child: Text(value.callToAction ?? ""),
                                   ),
+                                ),
                               ],
                             ),
                           ),

@@ -94,23 +94,25 @@ final class RunnerTests: XCTestCase {
     let googleView = AdapterNativeAdView()
     googleView.mediaView = ad.mediaView
     ad.overlay = googleView
-    let view = AdsterNativeMediaView.make(nativeAd: ad, frame: .zero, showNativeCallToAction: true)
-    let cta = try XCTUnwrap(view.ctaView as? UILabel)
+    let view = AdsterNativeMediaView.make(nativeAd: ad, frame: .zero, flutterLayout: true)
+    let cta = try XCTUnwrap(view.ctaView)
     XCTAssertTrue((ad.registeredAssets["cta"] ?? nil) === cta)
     XCTAssertTrue(cta.isDescendant(of: googleView))
-    XCTAssertEqual(cta.text, ad.callToAction)
+    XCTAssertEqual(cta.accessibilityLabel, ad.callToAction)
     XCTAssertFalse(cta.isUserInteractionEnabled)
-    for size in [CGSize(width: 120, height: 160), CGSize(width: 360, height: 400)] {
-      view.frame = CGRect(origin: .zero, size: size)
-      // The real adapter stretches its Google host to match the platform view.
-      googleView.frame = view.bounds
-      view.layoutIfNeeded()
-      let ctaBounds = cta.convert(cta.bounds, to: view)
-      let mediaBounds = view.mediaView.convert(view.mediaView.bounds, to: view)
-      XCTAssertGreaterThan(ctaBounds.height, 0)
-      XCTAssertEqual(ctaBounds.maxY, view.bounds.maxY)
-      XCTAssertEqual(mediaBounds.maxY, ctaBounds.minY)
-    }
+    XCTAssertTrue(cta.isHidden)
+
+    // Media and CTA can be separated, horizontally offset, or absent in PIP.
+    AdsterNativeCardLayout.apply([20, 100, 180, 200, 40, 355, 140, 44], to: view)
+    XCTAssertEqual(view.frame, CGRect(x: 20, y: 100, width: 180, height: 299))
+    XCTAssertEqual(view.mediaView.frame, CGRect(x: 0, y: 0, width: 180, height: 200))
+    XCTAssertEqual(cta.frame, CGRect(x: 20, y: 255, width: 140, height: 44))
+    XCTAssertFalse(cta.isHidden)
+    AdsterNativeCardLayout.apply([170, 40, 120, 160, 0, 0, 0, 0], to: view)
+    XCTAssertTrue(cta.isHidden)
+    XCTAssertEqual(view.frame, CGRect(x: 170, y: 40, width: 120, height: 160))
+    AdsterNativeCardLayout.apply(Array(repeating: 0, count: 8), to: view)
+    XCTAssertTrue(view.isHidden)
     let replacement = AdsterNativeMediaView.make(nativeAd: ad, frame: view.bounds)
     XCTAssertNil(replacement.ctaView)
     XCTAssertFalse(cta.isDescendant(of: googleView))

@@ -1,3 +1,8 @@
+## 1.3.1
+
+- Added `AdsterNativeCallToAction` for native and unified placements. Wrap an existing Flutter button to keep its styling and position while Google handles iOS taps.
+- The native media and CTA follow Flutter layout changes as a PIP expands or collapses. Deprecated the 1.3.0 footer option and retained compatibility for apps already using it.
+
 ## 1.3.0
 - Added `showIOSNativeCallToAction` to native and unified placements so Google-managed ads can display a directly tappable, registered CTA in the iOS media slot.
 - Updated the Android orchestration SDK to 2.8.9 and the iOS Adster pod to 1.8.2.

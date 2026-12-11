@@ -20,6 +20,7 @@ class AdsterNativeAdViewFactory: NSObject, FlutterPlatformViewFactory {
             frame: frame,
             viewIdentifier: viewId,
             arguments: args,
+            messenger: messenger,
             adBridge: self.adBridge
         )
     }

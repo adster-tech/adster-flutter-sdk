@@ -16,7 +16,6 @@ class UnifiedWidget extends GetView<UnifiedController> {
       body: Center(
         child: AdsterUnifiedAd(
           adPlacementName: "adster_unified_test",
-          showIOSNativeCallToAction: true,
           bannerAdSize: AdsterAdSize.medium,
           // Optional GAM targeting passed with the ad request.
           customTargetArgs: kDemoCustomTargetArgs,
@@ -96,8 +95,8 @@ class UnifiedWidget extends GetView<UnifiedController> {
                             ),
                           ),
                           SizedBox(height: 5),
-                          if (!nativeTaps)
-                            MaterialButton(
+                          AdsterNativeCallToAction(
+                            child: MaterialButton(
                               onPressed: () {
                                 clickHandler.call(
                                   AdsterNativeAdClickComponent.callToAction,
@@ -106,6 +105,7 @@ class UnifiedWidget extends GetView<UnifiedController> {
                               color: Colors.grey,
                               child: Text(value.callToAction ?? ""),
                             ),
+                          ),
                         ],
                       ),
                     ),

@@ -5,6 +5,7 @@ import 'package:adster_flutter_sdk/core/asdter_typedefs.dart';
 import 'package:adster_flutter_sdk/core/adster_constants.dart';
 import 'package:adster_flutter_sdk/native/adster_mediation_native_ad_model.dart';
 import 'package:adster_flutter_sdk/native/adster_native_ad_callback.dart';
+import 'package:adster_flutter_sdk/native/adster_native_call_to_action.dart';
 import 'package:adster_flutter_sdk/native/adster_native_callback_channel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,7 @@ class AdsterNativeAd extends StatefulWidget {
   final AdsterNativeAdCallback? clickCallback;
 
   /// Shows the network-provided CTA inside the iOS media slot for Google-managed native ads.
+  @Deprecated('Wrap your Flutter CTA with AdsterNativeCallToAction instead.')
   final bool showIOSNativeCallToAction;
 
   /// Predefined custom targeting values passed with the ad request (GAM only).
@@ -109,7 +111,7 @@ class _AdsterNativeAdState extends State<AdsterNativeAd> {
                     snapshot.data is String
                         ? jsonDecode(snapshot.data)
                         : snapshot.data;
-                return widget.onAdLoaded(
+                Widget buildAd(Widget media) => widget.onAdLoaded(
                   AdsterMediationNativeAd(
                     body: data['body'],
                     callToAction: data['callToAction'],
@@ -120,7 +122,7 @@ class _AdsterNativeAdState extends State<AdsterNativeAd> {
                     overrideImpressionHandling:
                         data['overrideImpressionHandling'],
                   ),
-                  _getPlatformWidget(),
+                  media,
                   (clickComponentType) {
                     _channel
                         .invokeMethod("nativeMediaClick", {
@@ -132,6 +134,18 @@ class _AdsterNativeAdState extends State<AdsterNativeAd> {
                         });
                   },
                 );
+                if (defaultTargetPlatform == TargetPlatform.iOS &&
+                    data['overrideClickHandling'] == false) {
+                  return AdsterIOSNativeCard(
+                    viewType: 'adster_native',
+                    widgetId: widgetId,
+                    builder: buildAd,
+                    legacyCallToAction: widget.showIOSNativeCallToAction
+                        ? data['callToAction'] as String?
+                        : null,
+                  );
+                }
+                return buildAd(_getPlatformWidget());
               } else if (snapshot.hasError) {
                 if (snapshot.error is PlatformException) {
                   return widget.onFailure(
@@ -181,11 +195,7 @@ class _AdsterNativeAdState extends State<AdsterNativeAd> {
       case TargetPlatform.iOS:
         return UiKitView(
           viewType: 'adster_native',
-          key: ValueKey(widget.showIOSNativeCallToAction),
-          creationParams: {
-            "widgetId": widgetId,
-            "showNativeCallToAction": widget.showIOSNativeCallToAction,
-          },
+          creationParams: {"widgetId": widgetId},
           creationParamsCodec: StandardMessageCodec(),
           onPlatformViewCreated: (id) {
             log("onPlatformViewCreated: adster_native");

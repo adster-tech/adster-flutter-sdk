@@ -3,6 +3,7 @@ export 'banner/adster_banner_ads_callback.dart';
 export 'carousel/adster_carousel_banner_ad.dart';
 export 'carousel/adster_carousel_native_ad.dart';
 export 'native/adster_native_ad.dart';
+export 'native/adster_native_call_to_action.dart' show AdsterNativeCallToAction;
 export 'native/adster_native_ad_callback.dart';
 export 'native/adster_native_custom_ad.dart';
 export 'native/adster_native_custom_ad_model.dart';
